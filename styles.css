@@ -95,6 +95,12 @@ button { cursor: pointer; }
 }
 #menu-links button:hover, #menu-links button:focus-visible { background: rgba(255, 255, 255, 0.14); }
 #menu-status { margin-left: auto; display: flex; align-items: center; gap: 14px; font-variant-numeric: tabular-nums; }
+#workspaces { display: flex; gap: 4px; margin-left: 2px; }
+#workspaces button {
+  width: 24px; height: 24px; border-radius: 6px; padding: 0; font-size: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.2); background: transparent; color: rgba(255, 255, 255, 0.72);
+}
+#workspaces button.on { background: var(--accent); border-color: transparent; color: #fff; }
 
 /* Windows */
 #windows { position: absolute; inset: 40px 0 96px 0; z-index: 10; pointer-events: none; }
@@ -200,6 +206,7 @@ textarea.field { resize: vertical; min-height: 140px; line-height: 1.55; }
 .browser-page { border: 1px solid var(--line); border-radius: 12px; background: #fff; padding: 18px; min-height: 180px; }
 .browser-page h1 { margin: 0 0 8px; font-size: 20px; }
 .browser-page a { color: var(--accent); }
+.app-frame { width: 100%; flex: 1; min-height: 200px; border: 1px solid var(--line); border-radius: 10px; background: #fff; }
 
 /* Notes / docs */
 .editor-layout { display: grid; grid-template-columns: 130px 1fr; gap: 12px; height: 100%; min-height: 220px; }
