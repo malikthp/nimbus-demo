@@ -11,9 +11,14 @@ Eine **eigenständige** Browser-Demo im Stil eines Desktop-Betriebssystems: Fens
 - **Taskleiste:** Start-Button öffnet das Startmenü; App-Symbole starten oder fokussieren Apps.
 - **Startmenü:** angeheftete Apps, Suche und zuletzt bearbeitete Notizen.
 - **Launcher:** Symbol rechts in der Taskleiste, Menüleiste „Alle Apps" oder `Strg/⌘ + Leertaste`.
+- **Rechtsklick:** Kontextmenüs auf Desktop, Fenster und Taskleisten-Apps.
+- **Anheften:** eigene Taskleiste mit angehefteten + laufenden Apps; App per Rechtsklick anheften/lösen.
+- **Benachrichtigungen:** Benachrichtigungszentrale in der Tray; Meldungen speichern und löschen.
+- **Sitzung:** offene Fenster je Arbeitsfläche werden beim Neuladen wieder geöffnet.
 - **Fenster:** an der Titelleiste ziehen; Doppelklick maximiert; Klick auf grünen Punkt maximiert; gelber Punkt minimiert; roter Punkt schließt.
 - **Snappen:** Fenster ganz nach links/rechts zum Bildschirmrand ziehen.
 - **Vollbild:** Menüleiste „Vollbild" oder in der Präsentation „Vollbild".
+- **Zweiter Bildschirm:** Menüleiste „Zweiter Bildschirm". Nutzt `getScreenDetails`, wenn Browser und Rechte es erlauben, und öffnet Nimbus OS auf einem anderen Screen. USB-C/HDMI/AirPlay wird sonst im Betriebssystem verbunden.
 - **Arbeitsflächen:** Zahlen 1–3 in der Menüleiste oder `Strg/⌘ + 1/2/3`. Jede Fläche behält ihre Fenster.
 - **Launcher-Suche:** findet auch Notizen.
 - **Daten:** Notizen, Lesezeichen, eigene Apps und Farbe liegen in `localStorage` dieses Browsers. Backup/Restore als JSON in den Einstellungen.

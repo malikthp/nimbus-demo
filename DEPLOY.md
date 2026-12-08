@@ -1,4 +1,4 @@
-# Nimbus Desktop auf GitHub Pages veröffentlichen
+# Nimbus OS auf GitHub Pages veröffentlichen
 
 Die Demo ist rein statisch (HTML/CSS/JS) – GitHub Pages reicht völlig. Es gibt keine Secrets und keinen Server.
 
@@ -16,6 +16,7 @@ Im leeren Repo auf **Add file → Upload files** klicken und diese Dateien aus `
 - `index.html`
 - `styles.css`
 - `app.js`
+- `icons.js`
 - `README.md` (optional)
 
 Dann **Commit changes** klicken.
@@ -25,8 +26,8 @@ Alternativ mit Git (wenn du willst):
 ```bash
 cd "C:\Users\surfa\Documente\Standardprojekt\expanse-demo"
 git init
-git add index.html styles.css app.js README.md
-git -c user.name="Nimbus Demo" -c user.email="noreply@users.noreply.github.com" commit -m "Nimbus Desktop demo"
+git add index.html styles.css app.js icons.js README.md
+git -c user.name="Nimbus OS" -c user.email="noreply@users.noreply.github.com" commit -m "Nimbus OS demo"
 git branch -M main
 git remote add origin https://github.com/DEIN-USERNAME/nimbus-demo.git
 git push -u origin main

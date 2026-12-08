@@ -14,13 +14,14 @@
       <nav id="menu-links">
         <button data-launcher>Alle Apps</button>
         <button id="btn-present">Vollbild</button>
+        <button id="btn-connect-screen">Zweiter Bildschirm</button>
       </nav>
       <div id="workspaces" aria-label="Arbeitsflächen">
         <button data-ws="0" class="on" title="Arbeitsfläche 1">1</button>
         <button data-ws="1" title="Arbeitsfläche 2">2</button>
         <button data-ws="2" title="Arbeitsfläche 3">3</button>
       </div>
-      <div id="menu-status"><span title="Verbindung">◕</span></div>
+      <div id="menu-status"><span title="Verbindung"></span></div>
     </header>
 
     <main id="wallpaper" aria-hidden="true">
@@ -30,16 +31,20 @@
     </main>
 
     <div id="desktop-icons" aria-label="Desktop-Symbole">
-      <button data-open="files"><span>🖥️</span><small>Mein PC</small></button>
-      <button data-open="notes"><span>📝</span><small>Notizen</small></button>
-      <button data-open="photos"><span>🖼️</span><small>Bilder</small></button>
-      <button data-open="settings"><span>⚙️</span><small>Einstellungen</small></button>
+      <button data-open="files"><span></span><small>Mein PC</small></button>
+      <button data-open="notes"><span></span><small>Notizen</small></button>
+      <button data-open="photos"><span></span><small>Bilder</small></button>
+      <button data-open="settings"><span></span><small>Einstellungen</small></button>
     </div>
 
     <div id="windows" aria-live="polite">
       <div class="snap-preview snap-left"></div>
       <div class="snap-preview snap-right"></div>
     </div>
+
+    <div id="context-menu" class="context-menu" hidden></div>
+    <section id="notification-center" hidden aria-label="Benachrichtigungen"></section>
+    <div id="toast" hidden></div>
 
     <section id="launcher" hidden aria-label="App-Launcher">
       <div class="launcher-inner">
@@ -54,10 +59,10 @@
         <aside class="start-side">
           <div class="start-user"><span class="start-avatar">N</span><strong>Gast</strong></div>
           <div class="start-side-buttons">
-            <button data-startapp="settings">⚙️ <span>Einstellungen</span></button>
-            <button data-startapp="files">📁 <span>Datei-Explorer</span></button>
-            <button data-startapp="tasks">📋 <span>Task-Manager</span></button>
-            <button data-startapp="capture">📸 <span>Aufnahme</span></button>
+            <button data-startapp="settings"><span class="start-side-icon"></span> <span>Einstellungen</span></button>
+            <button data-startapp="files"><span class="start-side-icon"></span> <span>Datei-Explorer</span></button>
+            <button data-startapp="tasks"><span class="start-side-icon"></span> <span>Task-Manager</span></button>
+            <button data-startapp="capture"><span class="start-side-icon"></span> <span>Aufnahme</span></button>
           </div>
           <div class="start-bottom">Nimbus OS<br><small>Web-Edition</small></div>
         </aside>
@@ -73,22 +78,24 @@
 
     <footer id="dock" aria-label="Taskleiste">
       <div id="task-left">
-        <button id="start-btn" class="start-btn" title="Start">◈</button>
-        <button id="task-search" class="task-search" title="Suchen">⌕ <span>Suchen</span></button>
+        <button id="start-btn" class="start-btn" title="Start">N</button>
+        <button id="task-search" class="task-search" title="Suchen"><span>Suchen</span></button>
         <span class="task-sep"></span>
         <div id="task-apps"></div>
-        <button id="task-launcher" class="dock-icon" title="Alle Apps">▦</button>
+        <button id="task-launcher" class="dock-icon" title="Alle Apps"></button>
       </div>
       <div id="tray">
-        <button id="show-desktop" title="Desktop anzeigen">⌃</button>
-        <button id="tray-wifi" title="Netzwerk">◕</button>
-        <button id="tray-sound" title="Lautstärke">♫</button>
-        <span id="tray-battery" title="Akku">▰ 100%</span>
+        <button id="show-desktop" title="Desktop anzeigen"></button>
+        <button id="tray-wifi" title="Netzwerk"></button>
+        <button id="tray-sound" title="Lautstärke"></button>
+        <span id="tray-battery" title="Akku"></span>
+        <button id="tray-notifications" title="Benachrichtigungen"></button>
         <div id="tray-clock"><span id="clock">--:--</span><small id="tray-date"></small></div>
         <span class="tray-edge"></span>
       </div>
     </footer>
   </div>
+  <script src="icons.js" defer></script>
   <script src="app.js" defer></script>
 </body>
 </html>

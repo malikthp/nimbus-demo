@@ -26,6 +26,8 @@ const bookmarks = loadJSON("nimbus.bookmarks", [
   ["OpenRouter", "https://openrouter.ai"],
 ]);
 const customApps = loadJSON("nimbus.apps", []);
+const pinnedApps = loadJSON("nimbus.pinned", ["files", "notes", "web", "docs", "sheets", "settings", "terminal", "tasks"]);
+let notifications = loadJSON("nimbus.notifications", []);
 
 function downloadText(filename, text, type = "text/plain;charset=utf-8") {
   const blob = new Blob([text], { type });
@@ -35,6 +37,11 @@ function downloadText(filename, text, type = "text/plain;charset=utf-8") {
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
+
+const ICONS = window.NimbusIcons || {};
+const appIcon = (name) => ICONS[name] || esc(name);
+const renderIcon = (value, fallback = "app") => !value ? appIcon(fallback)
+  : String(value).trim().startsWith("<svg") ? value : esc(value);
 
 function pickFiles(accept = "", multiple = false) {
   return new Promise((resolve) => {
@@ -53,21 +60,21 @@ const humanSize = (n) => n < 1024 ? `${n} B`
 
 const iconFor = (name) => {
   const ext = name.split(".").pop()?.toLowerCase() || "";
-  if (["png", "jpg", "jpeg", "gif", "webp", "svg"].includes(ext)) return "🖼";
-  if (["mp3", "wav", "ogg", "m4a"].includes(ext)) return "🎵";
-  if (["mp4", "webm", "mov", "mkv"].includes(ext)) return "🎬";
-  if (["pdf"].includes(ext)) return "📕";
-  if (["csv", "xlsx", "xls"].includes(ext)) return "📊";
-  if (["md", "txt", "json", "js", "css", "html"].includes(ext)) return "📄";
-  if (["ics"].includes(ext)) return "📅";
-  return "📎";
+  if (["png", "jpg", "jpeg", "gif", "webp", "svg"].includes(ext)) return appIcon("image");
+  if (["mp3", "wav", "ogg", "m4a"].includes(ext)) return appIcon("music");
+  if (["mp4", "webm", "mov", "mkv"].includes(ext)) return appIcon("video");
+  if (["pdf"].includes(ext)) return appIcon("pdf");
+  if (["csv", "xlsx", "xls"].includes(ext)) return appIcon("sheets");
+  if (["md", "txt", "json", "js", "css", "html"].includes(ext)) return appIcon("file");
+  if (["ics"].includes(ext)) return appIcon("calendar");
+  return appIcon("file");
 };
 
 /* ---------------------------------------------------------------- Apps --- */
 
 const APPS = [
   {
-    id: "web", title: "Web", icon: "🌐", w: 600, h: 430,
+    id: "web", title: "Web", icon: appIcon("web"), w: 600, h: 430,
     html: () => `<div class="app-head"><h2>Web</h2><span class="badge">Echte Links</span></div>
       <div class="browser-bar">
         <input class="field" id="web-url" placeholder="https://beispiel.de" aria-label="Adresse">
@@ -80,8 +87,8 @@ const APPS = [
       const list = $("#web-bookmarks", body);
       const render = () => {
         list.innerHTML = bookmarks.map(([title, url], i) =>
-          `<div class="row"><span class="icon-tile">🔗</span><span class="grow">${esc(title)}<br><small>${esc(url)}</small></span>
-           <button class="btn" data-open="${i}">Öffnen</button><button class="btn" data-del="${i}">✕</button></div>`).join("") || `<p class="hint">Noch keine Lesezeichen.</p>`;
+          `<div class="row"><span class="icon-tile">${appIcon("link")}</span><span class="grow">${esc(title)}<br><small>${esc(url)}</small></span>
+           <button class="btn" data-open="${i}">Öffnen</button><button class="btn" data-del="${i}">×</button></div>`).join("") || `<p class="hint">Noch keine Lesezeichen.</p>`;
         $$("[data-open]", list).forEach((b) => { b.onclick = () => window.open(bookmarks[b.dataset.open][1], "_blank", "noopener"); });
         $$("[data-del]", list).forEach((b) => {
           b.onclick = () => { bookmarks.splice(Number(b.dataset.del), 1); saveJSON("nimbus.bookmarks", bookmarks); render(); };
@@ -103,9 +110,9 @@ const APPS = [
     },
   },
   {
-    id: "files", title: "Datei-Explorer", icon: "📁", w: 620, h: 440,
+    id: "files", title: "Datei-Explorer", icon: appIcon("files"), w: 620, h: 440,
     html: () => `<div class="app-head"><h2>Dateien</h2><span class="badge">Echtes Dateisystem</span></div>
-      <div class="toolbar"><button class="btn primary" id="files-dir">📂 Ordner öffnen</button>
+      <div class="toolbar"><button class="btn primary" id="files-dir">${appIcon("folderOpen")} Ordner öffnen</button>
         <button class="btn" id="files-pick">Dateien auswählen</button><span class="hint" id="files-status"></span></div>
       <div class="rows" id="files-list"></div>
       <div class="card" id="files-preview" hidden style="margin-top:12px"></div>`,
@@ -192,14 +199,14 @@ const APPS = [
     },
   },
   {
-    id: "notes", title: "Notizen", icon: "📝", w: 580, h: 420,
+    id: "notes", title: "Notizen", icon: appIcon("notes"), w: 580, h: 420,
     html: () => {
       const folders = Object.keys(notes).map((n) => `<button class="btn" data-note="${esc(n)}" style="width:100%;text-align:left;margin-bottom:6px">${esc(n)}</button>`).join("");
       return `<div class="editor-layout">
         <aside class="editor-side"><strong class="hint">Ordner</strong><div style="margin-top:8px">${folders}</div>
           <input class="field" id="note-new" placeholder="Neue Notiz" style="margin-top:8px">
           <button class="btn" id="note-add" style="width:100%;margin-top:6px">+ Hinzufügen</button>
-          <div class="toolbar" style="margin-top:10px"><button class="btn" id="note-del">🗑</button><button class="btn" id="note-export">⬇</button><button class="btn" id="note-import">⬆</button></div></aside>
+          <div class="toolbar" style="margin-top:10px"><button class="btn" id="note-del" title="Löschen">${appIcon("trash")}</button><button class="btn" id="note-export" title="Export">${appIcon("download")}</button><button class="btn" id="note-import" title="Import">${appIcon("upload")}</button></div></aside>
         <div class="editor-main"><input class="field" id="note-title" aria-label="Titel">
           <textarea class="field" id="note-text" spellcheck="false"></textarea>
           <span class="hint" id="note-status">Lokal gespeichert</span></div></div>`;
@@ -247,7 +254,7 @@ const APPS = [
     },
   },
   {
-    id: "docs", title: "Dokumente", icon: "📄", w: 560, h: 420,
+    id: "docs", title: "Dokumente", icon: appIcon("docs"), w: 560, h: 420,
     html: () => `<div class="app-head"><h2>Dokument</h2><span class="badge">Lokal bearbeiten</span></div>
       <div class="toolbar"><button class="btn" id="doc-open">Öffnen</button><button class="btn" id="doc-bold">B</button>
       <button class="btn" id="doc-h">Überschrift</button><button class="btn" id="doc-save">Als .txt</button>
@@ -272,7 +279,7 @@ const APPS = [
     },
   },
   {
-    id: "sheets", title: "Tabellen", icon: "📊", w: 620, h: 420,
+    id: "sheets", title: "Tabellen", icon: appIcon("sheets"), w: 620, h: 420,
     html: () => `<div class="app-head"><h2>Tabelle</h2><span class="badge">CSV Import/Export</span></div>
       <div class="toolbar"><button class="btn" id="sheet-add">+ Zeile</button><button class="btn" id="sheet-import">CSV öffnen</button>
       <button class="btn" id="sheet-export">CSV speichern</button></div>
@@ -319,7 +326,7 @@ const APPS = [
     },
   },
   {
-    id: "slides", title: "Präsentation", icon: "📽", w: 560, h: 400,
+    id: "slides", title: "Präsentation", icon: appIcon("slides"), w: 560, h: 400,
     html: () => `<div class="app-head"><h2>Präsentation</h2><span class="badge">Vollbild</span></div>
       <div class="toolbar"><button class="btn" id="slide-prev">← Zurück</button><button class="btn" id="slide-next">Weiter →</button>
       <button class="btn" id="slide-full">Vollbild</button><button class="btn" id="slide-import">Folien laden</button></div>
@@ -341,7 +348,7 @@ const APPS = [
     },
   },
   {
-    id: "photos", title: "Fotos", icon: "🖼", w: 560, h: 420,
+    id: "photos", title: "Fotos", icon: appIcon("photos"), w: 560, h: 420,
     html: () => `<div class="app-head"><h2>Fotos</h2><span class="badge">Eigene Bilder</span></div>
       <div class="toolbar"><button class="btn primary" id="photo-add">+ Bilder hinzufügen</button><span class="hint" id="photo-status"></span></div>
       <div class="photos" id="photo-grid"></div><div id="photo-view" hidden style="margin-top:12px"></div>`,
@@ -375,7 +382,7 @@ const APPS = [
     },
   },
   {
-    id: "media", title: "Medien", icon: "🎬", w: 560, h: 450,
+    id: "media", title: "Medien", icon: appIcon("media"), w: 560, h: 450,
     html: () => `<div class="app-head"><h2>Medienplayer</h2><span class="badge">Lokale Dateien</span></div>
       <div class="toolbar"><button class="btn primary" id="media-add">Audio/Video auswählen</button></div>
       <video id="media-player" controls style="width:100%;max-height:300px;background:#000;border-radius:10px"></video>
@@ -387,7 +394,7 @@ const APPS = [
       $("#media-add", body).onclick = async () => {
         const files = (await pickFiles("audio/*,video/*", true)).filter((f) => f.type.startsWith("audio/") || f.type.startsWith("video/"));
         urls.forEach(URL.revokeObjectURL); urls.length = 0;
-        list.innerHTML = files.map((f, i) => `<div class="row" data-i="${i}"><span class="icon-tile">${f.type.startsWith("video/") ? "🎬" : "🎵"}</span>
+        list.innerHTML = files.map((f, i) => `<div class="row" data-i="${i}"><span class="icon-tile">${f.type.startsWith("video/") ? appIcon("video") : appIcon("music")}</span>
           <span class="grow">${esc(f.name)}</span><small>${humanSize(f.size)}</small></div>`).join("");
         files.forEach((f) => urls.push(URL.createObjectURL(f)));
         $$("[data-i]", list).forEach((el) => { el.onclick = () => { player.src = urls[Number(el.dataset.i)]; player.play().catch(() => {}); }; });
@@ -397,7 +404,7 @@ const APPS = [
     },
   },
   {
-    id: "capture", title: "Aufnahme", icon: "📸", w: 520, h: 420,
+    id: "capture", title: "Aufnahme", icon: appIcon("capture"), w: 520, h: 420,
     html: () => `<div class="app-head"><h2>Aufnahme</h2><span class="badge">Browser-Permission</span></div>
       <div class="toolbar"><button class="btn primary" id="cap-screen">Bildschirm</button><button class="btn" id="cap-cam">Kamera</button>
         <button class="btn" id="cap-shot">Foto</button><button class="btn" id="cap-save">Speichern</button></div>
@@ -435,7 +442,7 @@ const APPS = [
     },
   },
   {
-    id: "calendar", title: "Kalender", icon: "📅", w: 400, h: 410,
+    id: "calendar", title: "Kalender", icon: appIcon("calendar"), w: 400, h: 410,
     html: () => {
       const now = new Date();
       const first = new Date(now.getFullYear(), now.getMonth(), 1).getDay();
@@ -478,7 +485,7 @@ const APPS = [
     },
   },
   {
-    id: "clock", title: "Uhr", icon: "⏱", w: 320, h: 330,
+    id: "clock", title: "Uhr", icon: appIcon("clock"), w: 320, h: 330,
     html: () => `<div class="app-head"><h2>Uhr</h2></div>
       <div style="text-align:center"><div id="bigclock" style="font-size:38px;font-variant-numeric:tabular-nums"></div>
       <div class="hint" id="bigdate"></div></div>
@@ -505,7 +512,7 @@ const APPS = [
     },
   },
   {
-    id: "calc", title: "Rechner", icon: "🧮", w: 300, h: 390,
+    id: "calc", title: "Rechner", icon: appIcon("calc"), w: 300, h: 390,
     html: () => `<div class="app-head"><h2>Rechner</h2></div>
       <div class="calc-display" id="calc-out">0</div>
       <div class="calc-keys">${["C", "(", ")", "/", "7", "8", "9", "*", "4", "5", "6", "-", "1", "2", "3", "+", "0", ".", "⌫", "="]
@@ -529,7 +536,7 @@ const APPS = [
     },
   },
   {
-    id: "terminal", title: "Terminal", icon: "⌨️", w: 540, h: 400,
+    id: "terminal", title: "Terminal", icon: appIcon("terminal"), w: 540, h: 400,
     html: () => `<div class="app-head"><h2>Terminal</h2><span class="badge">hilfe eingeben</span></div>
       <pre id="term-out" style="background:#0d1326;color:#d4e0ff;padding:12px;border-radius:10px;height:230px;overflow:auto;font-size:12px;margin:0">Nimbus OS Shell 1.0\nTippe „hilfe" für Befehle.\n\n</pre>
       <div class="browser-bar" style="margin-top:10px"><input class="field" id="term-in" placeholder="Befehl …" autocomplete="off"><button class="btn primary" id="term-go">↵</button></div>`,
@@ -570,7 +577,7 @@ const APPS = [
     },
   },
   {
-    id: "tasks", title: "Task-Manager", icon: "📋", w: 480, h: 380,
+    id: "tasks", title: "Task-Manager", icon: appIcon("tasks"), w: 480, h: 380,
     html: () => `<div class="app-head"><h2>Task-Manager</h2><span class="badge" id="task-count"></span></div>
       <div class="toolbar"><button class="btn" id="task-refresh">Aktualisieren</button></div>
       <div class="rows" id="task-list"></div>`,
@@ -580,9 +587,9 @@ const APPS = [
         const items = [...openWindows.entries()];
         $("#task-count", body).textContent = `${items.length} Fenster`;
         list.innerHTML = items.map(([id, win]) =>
-          `<div class="row"><span class="icon-tile">${appById[id]?.icon || "◈"}</span>
+          `<div class="row"><span class="icon-tile">${appById[id]?.icon || appIcon("app")}</span>
            <span class="grow">${esc(appById[id]?.title || id)}<br><small>Arbeitsfläche ${Number(win.dataset.ws) + 1}</small></span>
-           <button class="btn" data-focus="${id}">Fokus</button><button class="btn" data-close="${id}">✕</button></div>`).join("")
+           <button class="btn" data-focus="${id}">Fokus</button><button class="btn" data-close="${id}">×</button></div>`).join("")
           || `<p class="hint">Keine Fenster offen.</p>`;
         $$("[data-focus]", list).forEach((b) => { b.onclick = () => { switchWorkspace(Number(openWindows.get(b.dataset.focus).dataset.ws)); openApp(b.dataset.focus); }; });
         $$("[data-close]", list).forEach((b) => { b.onclick = () => { closeWindow(openWindows.get(b.dataset.close)); render(); }; });
@@ -592,7 +599,7 @@ const APPS = [
     },
   },
   {
-    id: "settings", title: "Einstellungen", icon: "⚙️", w: 480, h: 470,
+    id: "settings", title: "Einstellungen", icon: appIcon("settings"), w: 480, h: 470,
     html: () => `<div class="app-head"><h2>Einstellungen</h2></div>
       <p class="hint">Akzentfarbe:</p>
       <div class="toolbar" id="themes">
@@ -601,11 +608,11 @@ const APPS = [
       </div>
       <div class="card"><strong>Eigene Web-App</strong>
         <div class="toolbar" style="margin-top:8px"><input class="field" id="app-name" placeholder="Name" style="width:35%">
-          <input class="field" id="app-icon" placeholder="🌐" style="width:18%"><input class="field" id="app-url" placeholder="https://…" style="flex:1"></div>
+          <input class="field" id="app-icon" placeholder="Icon" style="width:18%"><input class="field" id="app-url" placeholder="https://…" style="flex:1"></div>
         <button class="btn primary" id="app-add" style="margin-top:6px">Zum Dock hinzufügen</button><div id="custom-list" class="rows" style="margin-top:8px"></div></div>
       <div class="card" style="margin-top:10px"><strong>Daten & Backup</strong>
         <p class="hint">Notizen, Lesezeichen und Apps liegen lokal im Browser. Backup als JSON speichern und wieder laden.</p>
-        <div class="toolbar"><button class="btn" id="backup">⬇ Backup</button><button class="btn" id="restore">⬆ Laden</button>
+        <div class="toolbar"><button class="btn" id="backup">${appIcon("download")} Backup</button><button class="btn" id="restore">${appIcon("upload")} Laden</button>
           <button class="btn" id="reset-all">Zurücksetzen</button></div></div>`,
     bind(body) {
       $$("[data-color]", body).forEach((b) => {
@@ -613,8 +620,8 @@ const APPS = [
       });
       const renderCustom = () => {
         $("#custom-list", body).innerHTML = customApps.map((a, i) =>
-          `<div class="row"><span class="icon-tile">${esc(a.icon || "🌐")}</span><span class="grow">${esc(a.title)}<br><small>${esc(a.url)}</small></span>
-           <button class="btn" data-delapp="${i}">✕</button></div>`).join("") || `<p class="hint">Noch keine eigenen Apps.</p>`;
+          `<div class="row"><span class="icon-tile">${renderIcon(a.icon, "web")}</span><span class="grow">${esc(a.title)}<br><small>${esc(a.url)}</small></span>
+           <button class="btn" data-delapp="${i}">×</button></div>`).join("") || `<p class="hint">Noch keine eigenen Apps.</p>`;
         $$("[data-delapp]", body).forEach((b) => {
           b.onclick = () => { customApps.splice(Number(b.dataset.delapp), 1); saveJSON("nimbus.apps", customApps); location.reload(); };
         });
@@ -622,11 +629,12 @@ const APPS = [
       $("#app-add", body).onclick = () => {
         const title = $("#app-name", body).value.trim();
         let url = $("#app-url", body).value.trim();
-        const icon = $("#app-icon", body).value.trim() || "🌐";
+        const icon = $("#app-icon", body).value.trim() || appIcon("web");
         if (!title || !url) return;
         if (!/^https?:\/\//i.test(url)) url = "https://" + url;
         customApps.push({ id: Date.now().toString(36), title, url, icon });
         saveJSON("nimbus.apps", customApps);
+        notify("Eigene App hinzugefügt", title, "Einstellungen");
         location.reload();
       };
       $("#backup", body).onclick = backupData;
@@ -638,13 +646,15 @@ const APPS = [
           if (data.notes) saveJSON("nimbus.notes", data.notes);
           if (data.bookmarks) saveJSON("nimbus.bookmarks", data.bookmarks);
           if (data.apps) saveJSON("nimbus.apps", data.apps);
+          if (data.pinned) saveJSON("nimbus.pinned", data.pinned);
+          if (data.notifications) saveJSON("nimbus.notifications", data.notifications);
           if (data.accent) saveJSON("nimbus.accent", data.accent);
           location.reload();
         } catch { alert("Keine gültige Backup-Datei."); }
       };
       $("#reset-all", body).onclick = () => {
-        if (!confirm("Notizen, Lesezeichen, Apps und Farbe zurücksetzen?")) return;
-        ["nimbus.notes", "nimbus.bookmarks", "nimbus.apps", "nimbus.accent"].forEach((k) => localStorage.removeItem(k));
+        if (!confirm("Notizen, Lesezeichen, Apps, Taskleiste, Benachrichtigungen und Farbe zurücksetzen?")) return;
+        ["nimbus.notes", "nimbus.bookmarks", "nimbus.apps", "nimbus.accent", "nimbus.pinned", "nimbus.notifications", "nimbus.session"].forEach((k) => localStorage.removeItem(k));
         location.reload();
       };
       renderCustom();
@@ -653,8 +663,9 @@ const APPS = [
 ];
 
 function backupData() {
+  notify("Backup erstellt", "nimbus-backup.json", "Einstellungen");
   downloadText("nimbus-backup.json", JSON.stringify({
-    notes, bookmarks, apps: customApps,
+    notes, bookmarks, apps: customApps, pinned: [...pinnedApps], notifications: [...notifications],
     accent: getComputedStyle(document.documentElement).getPropertyValue("--accent").trim(),
   }, null, 2), "application/json");
 }
@@ -662,7 +673,7 @@ function backupData() {
 /* Eigene Web-Apps registrieren */
 customApps.forEach((a) => {
   APPS.push({
-    id: `custom-${a.id}`, title: a.title, icon: a.icon || "🌐", w: 640, h: 460,
+    id: `custom-${a.id}`, title: a.title, icon: a.icon || appIcon("web"), w: 640, h: 460,
     html: () => `<div class="app-head"><h2>${esc(a.title)}</h2>
         <a class="btn" href="${esc(a.url)}" target="_blank" rel="noopener">Im Tab öffnen ↗</a></div>
       <iframe class="app-frame" src="${esc(a.url)}" title="${esc(a.title)}" referrerpolicy="no-referrer"></iframe>
@@ -672,6 +683,59 @@ customApps.forEach((a) => {
 });
 
 const appById = Object.fromEntries(APPS.map((a) => [a.id, a]));
+const externalMode = new URLSearchParams(location.search).get("screen") === "external";
+if (externalMode) document.documentElement.classList.add("external-screen");
+
+/* --------------------------------------------------------- Kontextmenü -- */
+
+function closeContextMenu() { $("#context-menu").hidden = true; }
+
+function openContextMenu(event, items) {
+  event.preventDefault(); event.stopPropagation();
+  const menu = $("#context-menu");
+  menu.innerHTML = items.map((item, i) => item.sep
+    ? `<div class="cm-sep" role="separator"></div>`
+    : `<button type="button" data-cm="${i}" ${item.disabled ? "disabled" : ""}>${item.icon ? appIcon(item.icon) : ""}<span>${esc(item.label)}</span>${item.shortcut ? `<small>${esc(item.shortcut)}</small>` : ""}</button>`).join("");
+  $$("[data-cm]", menu).forEach((btn) => {
+    btn.onclick = () => { const action = items[Number(btn.dataset.cm)].action; closeContextMenu(); action?.(); };
+  });
+  menu.hidden = false;
+  menu.style.left = `${Math.min(event.clientX, window.innerWidth - 240)}px`;
+  menu.style.top = `${Math.min(event.clientY, window.innerHeight - Math.min(420, menu.offsetHeight + 12))}px`;
+}
+
+/* ----------------------------------------------------- Benachrichtigungen -- */
+
+function renderNotifications() {
+  const center = $("#notification-center");
+  const tray = $("#tray-notifications");
+  if (tray) tray.classList.toggle("has-notifications", notifications.length > 0);
+  if (!center) return;
+  const head = `<div class="notify-head"><strong>Benachrichtigungen</strong><button id="notify-clear" title="Alle löschen">Löschen</button></div>`;
+  const items = notifications.length
+    ? notifications.map((n) => `<div class="notify-item"><strong>${esc(n.title)}</strong><div>${esc(n.message || "")}</div>
+      <small>${esc(n.app)} · ${new Date(n.time).toLocaleString("de-DE", { hour: "2-digit", minute: "2-digit", day: "2-digit", month: "2-digit" })}</small></div>`).join("")
+    : `<p class="notify-empty">Keine Benachrichtigungen.</p>`;
+  if (center) {
+    center.innerHTML = head + items;
+    $("#notify-clear").onclick = () => { notifications = []; saveJSON("nimbus.notifications", notifications); renderNotifications(); };
+  }
+}
+
+function showToast(title, message = "") {
+  const toast = $("#toast");
+  toast.innerHTML = `<strong>${esc(title)}</strong>${message ? `<div style="margin-top:4px;opacity:.78">${esc(message)}</div>` : ""}`;
+  toast.hidden = false;
+  clearTimeout(showToast.timer);
+  showToast.timer = setTimeout(() => { toast.hidden = true; }, 4200);
+}
+
+function notify(title, message = "", app = "Nimbus OS") {
+  notifications = [{ id: Date.now(), title, message, app, time: new Date().toISOString() }, ...notifications].slice(0, 50);
+  saveJSON("nimbus.notifications", notifications);
+  renderNotifications();
+  showToast(title, message);
+}
 
 /* ------------------------------------------------------------- Fenster --- */
 
@@ -688,12 +752,19 @@ function focusWindow(win) {
   $("#menu-app").textContent = appById[win.dataset.app]?.title ?? "Nimbus OS";
 }
 
+function persistSession() {
+  if (externalMode) return;
+  const session = [0, 1, 2].map((ws) =>
+    [...openWindows.entries()].filter(([, w]) => Number(w.dataset.ws) === ws).map(([id]) => id));
+  saveJSON("nimbus.session", session);
+}
+
 function closeWindow(win) {
   if (!win) return;
   win.dispatchEvent(new Event("nimbus-close"));
   win.remove();
   for (const [id, w] of openWindows) if (w === win) openWindows.delete(id);
-  updateDock();
+  persistSession(); buildDock(); updateDock();
   $("#menu-app").textContent = "Nimbus OS";
 }
 
@@ -706,7 +777,7 @@ function openApp(id) {
     existing.classList.remove("hidden", "minimized");
     delete existing.dataset.minimized;
     focusWindow(existing);
-    updateDock();
+    buildDock(); updateDock();
     return;
   }
   const win = document.createElement("section");
@@ -735,14 +806,29 @@ function openApp(id) {
   body.innerHTML = app.html();
   try { app.bind?.(body); } catch (err) { body.innerHTML += `<p class="hint">Fehler: ${esc(err.message)}</p>`; }
   openWindows.set(id, win);
+  persistSession();
 
   $(".close", win).onclick = () => closeWindow(win);
   $(".min", win).onclick = () => { win.classList.add("hidden"); win.dataset.minimized = "1"; updateDock(); };
   $(".max", win).onclick = () => toggleMax(win);
   win.addEventListener("pointerdown", () => focusWindow(win));
+  win.addEventListener("contextmenu", (e) => {
+    if (e.target.closest("input, textarea, select, [contenteditable], a")) return;
+    const maximized = win.classList.contains("maximized");
+    openContextMenu(e, [
+      { label: maximized ? "Wiederherstellen" : "Maximieren", icon: "app", shortcut: "Doppelklick", action: () => toggleMax(win) },
+      { label: "Minimieren", icon: "chevron", shortcut: "–", action: () => { win.classList.add("hidden"); win.dataset.minimized = "1"; updateDock(); } },
+      { sep: true },
+      { label: "Links andocken", icon: "app", shortcut: "Ctrl+Alt+←", action: () => { win.classList.remove("maximized", "snapped-right"); win.classList.add("snapped-left"); } },
+      { label: "Rechts andocken", icon: "app", shortcut: "Ctrl+Alt+→", action: () => { win.classList.remove("maximized", "snapped-left"); win.classList.add("snapped-right"); } },
+      { label: "Ganzer Bildschirm", icon: "app", action: () => { if (!maximized) toggleMax(win); } },
+      { sep: true },
+      { label: "Schließen", icon: "trash", shortcut: "Alt+F4", action: () => closeWindow(win) },
+    ]);
+  });
   makeDraggable(win);
   focusWindow(win);
-  updateDock();
+  buildDock(); updateDock();
 }
 
 function toggleMax(win) {
@@ -795,6 +881,18 @@ function switchWorkspace(n) {
 
 /* ---------------------------------------------------------------- Dock --- */
 
+function pinnedOrRunningApps() {
+  const ids = new Set(pinnedApps);
+  for (const id of openWindows.keys()) ids.add(id);
+  return [...ids];
+}
+
+function togglePinned(id) {
+  const at = pinnedApps.indexOf(id);
+  if (at >= 0) pinnedApps.splice(at, 1); else pinnedApps.push(id);
+  saveJSON("nimbus.pinned", pinnedApps); buildDock(); updateDock();
+}
+
 function updateDock() {
   $$(".dock-icon[data-app]").forEach((btn) => {
     const win = openWindows.get(btn.dataset.app);
@@ -805,13 +903,21 @@ function updateDock() {
 function buildDock() {
   const taskApps = $("#task-apps");
   taskApps.innerHTML = "";
-  APPS.forEach((app) => {
+  pinnedOrRunningApps().forEach((id) => {
+    const app = appById[id]; if (!app) return;
     const btn = document.createElement("button");
     btn.className = "dock-icon"; btn.dataset.app = app.id;
-    btn.title = app.title; btn.textContent = app.icon;
+    btn.title = app.title; btn.innerHTML = app.icon;
     btn.onclick = () => openApp(app.id);
+    btn.oncontextmenu = (e) => openContextMenu(e, [
+      { label: "Öffnen", icon: "app", action: () => openApp(app.id) },
+      { label: pinnedApps.includes(app.id) ? "Aus Taskleiste lösen" : "An Taskleiste anheften", icon: "pin", action: () => togglePinned(app.id) },
+      { sep: true },
+      { label: "Schließen", icon: "trash", disabled: !openWindows.has(app.id), action: () => { const win = openWindows.get(app.id); if (win) closeWindow(win); } },
+    ]);
     taskApps.append(btn);
   });
+  $("#task-launcher").innerHTML = appIcon("grid");
   $("#task-launcher").onclick = toggleLauncher;
 }
 
@@ -826,7 +932,7 @@ function buildLauncher(filter = "") {
   const apps = APPS.filter((a) => `${a.title} ${a.id}`.toLowerCase().includes(q))
     .map((a) => `<button class="launch-app" data-app="${a.id}"><span>${a.icon}</span><small>${esc(a.title)}</small></button>`);
   const foundNotes = q ? Object.keys(notes).filter((n) => n.toLowerCase().includes(q))
-    .map((n) => `<button class="launch-app" data-noteopen="${esc(n)}"><span>📝</span><small>${esc(n)}</small></button>`) : [];
+    .map((n) => `<button class="launch-app" data-noteopen="${esc(n)}"><span>${appIcon("notes")}</span><small>${esc(n)}</small></button>`) : [];
   grid.innerHTML = [...apps, ...foundNotes].join("")
     || `<p class="hint" style="color:#fff">Keine Treffer.</p>`;
   $$("[data-app]", grid).forEach((b) => { b.onclick = () => { toggleLauncher(false); openApp(b.dataset.app); }; });
@@ -860,7 +966,7 @@ function buildStart(filter = "") {
     b.onclick = () => { toggleStart(false); openApp(b.dataset.openapp); };
   });
   $("#start-recommended").innerHTML = Object.keys(notes).slice(-3).map((n) =>
-    `<button class="start-rec" data-startnote="${esc(n)}">📝 ${esc(n)}</button>`).join("");
+    `<button class="start-rec" data-startnote="${esc(n)}">${appIcon("notes")} ${esc(n)}</button>`).join("");
   $$("[data-startnote]").forEach((b) => {
     b.onclick = () => {
       activeNote = b.dataset.startnote;
@@ -874,6 +980,41 @@ function toggleStart(force) {
   const show = force ?? startMenu.hidden;
   startMenu.hidden = !show;
   if (show) { buildStart(); startSearch.value = ""; startSearch.focus(); }
+}
+
+/* ------------------------------------------------------- Zweiter Bildschirm -- */
+
+async function connectScreen() {
+  let details;
+  try { if (window.getScreenDetails) details = await window.getScreenDetails(); }
+  catch { details = null; }
+  const screens = details?.screens || [];
+  const current = details?.currentScreen;
+  const other = screens.find((s) => s !== current && !s.isInternal && !s.isPrimary)
+    || screens.find((s) => s !== current)
+    || screens.find((s) => current && s.left !== current.left);
+  if (!other) {
+    notify(
+      "Kein zweiter Bildschirm erkannt",
+      "USB-C/HDMI/AirPlay erfolgt im Betriebssystem. Zum Verteilen im Browser auch Vollbild oder Browser-Spiegelung nutzen.",
+      "System",
+    );
+    $("#desktop").requestFullscreen?.().catch?.(() => {});
+    return;
+  }
+  const left = other.availLeft ?? other.left ?? 0;
+  const top = other.availTop ?? other.top ?? 0;
+  const width = other.availWidth ?? other.width ?? 1280;
+  const height = other.availHeight ?? other.height ?? 720;
+  const url = `${location.href}${location.href.includes("?") ? "&" : "?"}screen=external`;
+  const win = window.open(url, "nimbus-external", `popup=true,left=${left},top=${top},width=${width},height=${height}`);
+  if (!win) {
+    notify("Pop-up blockiert", "Browser-Popups erlauben oder Bildschirmspiegelung im Betriebssystem nutzen.", "System");
+    return;
+  }
+  win.focus();
+  setTimeout(() => { try { win.moveTo(left, top); win.resizeTo(width, height); } catch { /* ok */ } }, 500);
+  notify("Bildschirm verbunden", other.label || other.name || "Zweiter Bildschirm", "System");
 }
 
 /* ------------------------------------------------------------ Startcode -- */
@@ -903,23 +1044,62 @@ function toggleDesktop() {
   updateDock();
 }
 
+$("#start-btn").innerHTML = appIcon("app");
 $("#start-btn").onclick = toggleStart;
+$("#task-search").innerHTML = `${appIcon("search")}<span>Suchen</span>`;
 $("#task-search").onclick = () => { toggleStart(true); startSearch.focus(); };
 startSearch.oninput = () => buildStart(startSearch.value);
-$$("[data-startapp]").forEach((b) => { b.onclick = () => { toggleStart(false); openApp(b.dataset.startapp); }; });
-$$("#desktop-icons [data-open]").forEach((b) => { b.onclick = () => openApp(b.dataset.open); });
+$$("[data-startapp]").forEach((b) => {
+  const iconSpan = $(".start-side-icon", b);
+  if (iconSpan) iconSpan.innerHTML = appIcon(b.dataset.startapp);
+  b.onclick = () => { toggleStart(false); openApp(b.dataset.startapp); };
+});
+$$("#desktop-icons [data-open]").forEach((b) => {
+  const glyph = $("span", b);
+  if (glyph) glyph.innerHTML = appIcon(b.dataset.open === "files" ? "desktop" : b.dataset.open);
+  b.onclick = () => openApp(b.dataset.open);
+});
+const desktopMenu = (e) => openContextMenu(e, [
+  { label: "Neue Notiz", icon: "notes", action: () => {
+    let name = "Neue Notiz", i = 2; while (notes[name]) name = `Neue Notiz ${i++}`;
+    notes[name] = ""; activeNote = name; saveJSON("nimbus.notes", notes); openApp("notes");
+  } },
+  { label: "Eigene Web-App hinzufügen", icon: "custom", action: () => openApp("settings") },
+  { label: "Terminal hier", icon: "terminal", action: () => openApp("terminal") },
+  { sep: true },
+  { label: "Arbeitsfläche wechseln", icon: "grid", action: () => switchWorkspace((currentWs + 1) % 3) },
+  { label: "Personalisieren", icon: "settings", action: () => openApp("settings") },
+  { label: "Eigenschaften", icon: "home", action: () => notify("Nimbus OS", `Web-Edition · 15 Apps · Arbeitsfläche ${currentWs + 1}`) },
+]);
+$("#wallpaper").oncontextmenu = desktopMenu;
+$("#desktop-icons").oncontextmenu = desktopMenu;
+document.addEventListener("pointerdown", (e) => { if (!e.target.closest("#context-menu")) closeContextMenu(); });
+document.addEventListener("scroll", closeContextMenu, true);
+$("#show-desktop").innerHTML = appIcon("chevron");
 $("#show-desktop").onclick = toggleDesktop;
-$("#tray-wifi").onclick = () => { $("#tray-wifi").textContent = "◕"; };
-$("#tray-sound").onclick = () => { $("#tray-sound").textContent = $("#tray-sound").textContent === "♫" ? "♪" : "♫"; };
+$("#tray-wifi").innerHTML = appIcon("wifi");
+$("#tray-wifi").onclick = () => { $("#tray-wifi").style.opacity = "0.45"; setTimeout(() => { $("#tray-wifi").style.opacity = "1"; }, 300); };
+$("#tray-sound").innerHTML = appIcon("sound");
+let traySoundOn = true;
+$("#tray-sound").onclick = () => { traySoundOn = !traySoundOn; $("#tray-sound").style.opacity = traySoundOn ? "1" : "0.4"; };
+$("#tray-battery").innerHTML = `${appIcon("battery")}<span>100%</span>`;
+$("#tray-notifications").innerHTML = appIcon("notifications");
+$("#tray-notifications").onclick = () => {
+  const center = $("#notification-center");
+  center.hidden = !center.hidden;
+  renderNotifications();
+  if (!center.hidden) toggleStart(false);
+};
 $$("[data-launcher]").forEach((b) => { b.onclick = toggleLauncher; });
 $$("[data-ws]").forEach((b) => { b.onclick = () => switchWorkspace(Number(b.dataset.ws)); });
 search.oninput = () => buildLauncher(search.value);
 $("#btn-present").onclick = () => $("#desktop").requestFullscreen?.();
+$("#btn-connect-screen").onclick = () => connectScreen();
 document.addEventListener("pointerdown", (e) => {
   if (!startMenu.hidden && !e.target.closest("#start-menu, #start-btn, #task-search")) toggleStart(false);
 });
 document.addEventListener("keydown", (e) => {
-  if (e.key === "Escape") { if (!launcher.hidden) toggleLauncher(false); if (!startMenu.hidden) toggleStart(false); }
+  if (e.key === "Escape") { if (!launcher.hidden) toggleLauncher(false); if (!startMenu.hidden) toggleStart(false); closeContextMenu(); }
   if (e.code === "Space" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); toggleLauncher(); }
   if ((e.ctrlKey || e.metaKey) && ["1", "2", "3"].includes(e.key)) { e.preventDefault(); switchWorkspace(Number(e.key) - 1); }
   if (e.ctrlKey && e.altKey && e.key === "ArrowLeft") { e.preventDefault(); snapActive("left"); }
@@ -929,9 +1109,25 @@ document.addEventListener("keydown", (e) => {
 const savedColor = loadJSON("nimbus.accent", null);
 if (savedColor) document.documentElement.style.setProperty("--accent", savedColor);
 
+const statusIcon = $("#menu-status span");
+if (statusIcon) statusIcon.innerHTML = appIcon("wifi");
+
 buildDock();
 buildLauncher();
 buildStart();
 tickClock();
 setInterval(tickClock, 15000);
-openApp("notes");
+
+renderNotifications();
+const savedSession = loadJSON("nimbus.session", []);
+let restored = false;
+if (!externalMode && Array.isArray(savedSession)) {
+  savedSession.forEach((ids, ws) => {
+    if (!Array.isArray(ids)) return;
+    currentWs = Math.max(0, Math.min(2, ws));
+    ids.forEach((id) => { if (appById[id]) { openApp(id); restored = true; } });
+  });
+}
+currentWs = 0;
+if (!restored) openApp("notes");
+switchWorkspace(0);
