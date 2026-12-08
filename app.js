@@ -1,4 +1,4 @@
-/* Nimbus Desktop – eigenständige Web-Demo mit echten Browser-Funktionen.
+/* Nimbus OS – eigenständige Web-Demo mit echten Browser-Funktionen.
    Keine externen Abhängigkeiten. Daten bleiben im Browser bzw. auf dem Gerät. */
 
 const $ = (sel, root = document) => root.querySelector(sel);
@@ -16,7 +16,7 @@ function saveJSON(key, value) {
 }
 
 const notes = loadJSON("nimbus.notes", {
-  Notizen: "Willkommen auf Nimbus Desktop.\n\nDiese Version kann wirklich arbeiten: echte Dateien öffnen, Bilder und Videos anzeigen, Notizen exportieren, Terminal-Befehle, mehrere Arbeitsflächen und eigene Web-Apps.",
+  Notizen: "Willkommen auf Nimbus OS.\n\nDiese Version kann wirklich arbeiten: echte Dateien öffnen, Bilder und Videos anzeigen, Notizen exportieren, Terminal-Befehle, mehrere Arbeitsflächen und eigene Web-Apps.",
   Projekt: "Ideen hier notieren – gespeichert wird lokal in diesem Browser.",
 });
 let activeNote = Object.keys(notes)[0] || "Notizen";
@@ -103,7 +103,7 @@ const APPS = [
     },
   },
   {
-    id: "files", title: "Dateien", icon: "📁", w: 620, h: 440,
+    id: "files", title: "Datei-Explorer", icon: "📁", w: 620, h: 440,
     html: () => `<div class="app-head"><h2>Dateien</h2><span class="badge">Echtes Dateisystem</span></div>
       <div class="toolbar"><button class="btn primary" id="files-dir">📂 Ordner öffnen</button>
         <button class="btn" id="files-pick">Dateien auswählen</button><span class="hint" id="files-status"></span></div>
@@ -473,7 +473,7 @@ const APPS = [
         $("#cal-status", body).textContent = `${events.length} Termine aus ${files[0].name} geladen.`;
       };
       $("#cal-export", body).onclick = () => downloadText("nimbus-termine.ics",
-        ["BEGIN:VCALENDAR", "VERSION:2.0", "BEGIN:VEVENT", "DTSTART:20261210T090000Z", "SUMMARY:Nimbus Demo-Termin", "END:VEVENT", "END:VCALENDAR"].join("\r\n"),
+        ["BEGIN:VCALENDAR", "VERSION:2.0", "BEGIN:VEVENT", "DTSTART:20261210T090000Z", "SUMMARY:Nimbus OS Demo-Termin", "END:VEVENT", "END:VCALENDAR"].join("\r\n"),
         "text/calendar;charset=utf-8");
     },
   },
@@ -531,7 +531,7 @@ const APPS = [
   {
     id: "terminal", title: "Terminal", icon: "⌨️", w: 540, h: 400,
     html: () => `<div class="app-head"><h2>Terminal</h2><span class="badge">hilfe eingeben</span></div>
-      <pre id="term-out" style="background:#0d1326;color:#d4e0ff;padding:12px;border-radius:10px;height:230px;overflow:auto;font-size:12px;margin:0">Nimbus Shell 1.0\nTippe „hilfe" für Befehle.\n\n</pre>
+      <pre id="term-out" style="background:#0d1326;color:#d4e0ff;padding:12px;border-radius:10px;height:230px;overflow:auto;font-size:12px;margin:0">Nimbus OS Shell 1.0\nTippe „hilfe" für Befehle.\n\n</pre>
       <div class="browser-bar" style="margin-top:10px"><input class="field" id="term-in" placeholder="Befehl …" autocomplete="off"><button class="btn primary" id="term-go">↵</button></div>`,
     bind(body) {
       const out = $("#term-out", body);
@@ -559,7 +559,7 @@ const APPS = [
           case "notizen": write(Object.keys(notes).join(", ")); break;
           case "ws": if ([1, 2, 3].includes(Number(arg))) { switchWorkspace(Number(arg) - 1); write(`Arbeitsfläche ${arg}`); } else write("ws 1, ws 2 oder ws 3"); break;
           case "backup": backupData(); write("Backup heruntergeladen."); break;
-          case "about": write("Nimbus Desktop – eigenständige Browser-Demo. Kein Server, keine Konten."); break;
+          case "about": write("Nimbus OS – eigenständige Browser-Demo. Kein Server, keine Konten."); break;
           default: write(`Befehl nicht gefunden: ${name}`);
         }
         input.value = "";
@@ -685,7 +685,7 @@ let currentWs = 0;
 function focusWindow(win) {
   win.style.zIndex = String(++zTop);
   $$(".window").forEach((w) => w.classList.toggle("active", w === win && !w.classList.contains("hidden")));
-  $("#menu-app").textContent = appById[win.dataset.app]?.title ?? "Nimbus";
+  $("#menu-app").textContent = appById[win.dataset.app]?.title ?? "Nimbus OS";
 }
 
 function closeWindow(win) {
@@ -694,7 +694,7 @@ function closeWindow(win) {
   win.remove();
   for (const [id, w] of openWindows) if (w === win) openWindows.delete(id);
   updateDock();
-  $("#menu-app").textContent = "Nimbus";
+  $("#menu-app").textContent = "Nimbus OS";
 }
 
 function openApp(id) {
@@ -722,11 +722,13 @@ function openApp(id) {
   win.style.height = `${Math.min(app.h, Math.max(180, maxH - 24))}px`;
   win.innerHTML = `
     <header class="window-bar">
-      <div class="window-dots">
-        <button class="close" aria-label="Schließen"></button>
-        <button class="min" aria-label="Minimieren"></button>
-        <button class="max" aria-label="Maximieren"></button>
-      </div><span class="window-title">${esc(app.title)}</span>
+      <span class="window-icon">${app.icon}</span>
+      <span class="window-title">${esc(app.title)}</span>
+      <div class="window-controls">
+        <button class="min" aria-label="Minimieren">–</button>
+        <button class="max" aria-label="Maximieren">□</button>
+        <button class="close" aria-label="Schließen">×</button>
+      </div>
     </header><div class="window-body"></div>`;
   windowsLayer.append(win);
   const body = $(".window-body", win);
@@ -762,12 +764,17 @@ function makeDraggable(win) {
     if (!dragging) return;
     win.style.left = `${ox + e.clientX - sx}px`;
     win.style.top = `${Math.max(0, oy + e.clientY - sy)}px`;
-    win.classList.toggle("snapped-left", e.clientX <= 14);
-    win.classList.toggle("snapped-right", e.clientX >= window.innerWidth - 14);
+    const left = e.clientX <= 14;
+    const right = e.clientX >= window.innerWidth - 14;
+    win.classList.toggle("snapped-left", left);
+    win.classList.toggle("snapped-right", right);
+    windowsLayer.classList.toggle("snapping-left", left);
+    windowsLayer.classList.toggle("snapping-right", right);
   });
   bar.addEventListener("pointerup", (e) => {
     if (!dragging) return;
     dragging = false;
+    windowsLayer.classList.remove("snapping-left", "snapping-right");
     try { bar.releasePointerCapture(e.pointerId); } catch { /* ok */ }
   });
   bar.addEventListener("dblclick", (e) => { if (!e.target.closest("button")) toggleMax(win); });
@@ -782,7 +789,7 @@ function switchWorkspace(n) {
     w.classList.toggle("hidden", !belongs);
   });
   $$("[data-ws]").forEach((b) => b.classList.toggle("on", Number(b.dataset.ws) === n));
-  $("#menu-app").textContent = "Nimbus";
+  $("#menu-app").textContent = "Nimbus OS";
   updateDock();
 }
 
@@ -796,20 +803,16 @@ function updateDock() {
 }
 
 function buildDock() {
-  dock.innerHTML = "";
-  APPS.forEach((app, i) => {
-    if (i === 12) { const sep = document.createElement("span"); sep.className = "dock-sep"; dock.append(sep); }
+  const taskApps = $("#task-apps");
+  taskApps.innerHTML = "";
+  APPS.forEach((app) => {
     const btn = document.createElement("button");
     btn.className = "dock-icon"; btn.dataset.app = app.id;
     btn.title = app.title; btn.textContent = app.icon;
     btn.onclick = () => openApp(app.id);
-    dock.append(btn);
+    taskApps.append(btn);
   });
-  const sep = document.createElement("span"); sep.className = "dock-sep"; dock.append(sep);
-  const launcher = document.createElement("button");
-  launcher.className = "dock-icon"; launcher.title = "Launcher"; launcher.textContent = "▦";
-  launcher.onclick = toggleLauncher;
-  dock.append(launcher);
+  $("#task-launcher").onclick = toggleLauncher;
 }
 
 /* ------------------------------------------------------------ Launcher --- */
@@ -842,21 +845,85 @@ function toggleLauncher(force) {
   if (show) { buildLauncher(); search.value = ""; search.focus(); }
 }
 
+/* ------------------------------------------------------------ Startmenü -- */
+
+const startMenu = $("#start-menu");
+const startGrid = $("#start-grid");
+const startSearch = $("#start-search");
+
+function buildStart(filter = "") {
+  const q = filter.trim().toLowerCase();
+  startGrid.innerHTML = APPS.filter((a) => `${a.title} ${a.id}`.toLowerCase().includes(q))
+    .map((a) => `<button class="start-app" data-openapp="${a.id}"><span>${a.icon}</span><small>${esc(a.title)}</small></button>`).join("")
+    || `<p class="hint" style="color:#fff">Keine Treffer.</p>`;
+  $$("[data-openapp]", startGrid).forEach((b) => {
+    b.onclick = () => { toggleStart(false); openApp(b.dataset.openapp); };
+  });
+  $("#start-recommended").innerHTML = Object.keys(notes).slice(-3).map((n) =>
+    `<button class="start-rec" data-startnote="${esc(n)}">📝 ${esc(n)}</button>`).join("");
+  $$("[data-startnote]").forEach((b) => {
+    b.onclick = () => {
+      activeNote = b.dataset.startnote;
+      const win = openWindows.get("notes"); if (win) closeWindow(win);
+      toggleStart(false); openApp("notes");
+    };
+  });
+}
+
+function toggleStart(force) {
+  const show = force ?? startMenu.hidden;
+  startMenu.hidden = !show;
+  if (show) { buildStart(); startSearch.value = ""; startSearch.focus(); }
+}
+
 /* ------------------------------------------------------------ Startcode -- */
 
 function tickClock() {
-  $("#clock").textContent = new Date().toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" });
+  const d = new Date();
+  $("#clock").textContent = d.toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" });
+  const wd = ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"][d.getDay()];
+  $("#tray-date").textContent = `${wd} ${d.getDate()}`;
 }
 
-$("#menu-logo").onclick = toggleLauncher;
+function snapActive(dir) {
+  const win = $(".window.active:not(.hidden)");
+  if (!win) return;
+  win.classList.remove("maximized");
+  win.classList.toggle("snapped-left", dir === "left");
+  win.classList.toggle("snapped-right", dir === "right");
+}
+
+function toggleDesktop() {
+  const wins = [...openWindows.values()].filter((w) => Number(w.dataset.ws) === currentWs);
+  const anyVisible = wins.some((w) => !w.classList.contains("hidden"));
+  wins.forEach((w) => {
+    if (anyVisible) { w.classList.add("hidden"); w.dataset.minimized = "1"; }
+    else if (w.dataset.minimized) { w.classList.remove("hidden"); delete w.dataset.minimized; }
+  });
+  updateDock();
+}
+
+$("#start-btn").onclick = toggleStart;
+$("#task-search").onclick = () => { toggleStart(true); startSearch.focus(); };
+startSearch.oninput = () => buildStart(startSearch.value);
+$$("[data-startapp]").forEach((b) => { b.onclick = () => { toggleStart(false); openApp(b.dataset.startapp); }; });
+$$("#desktop-icons [data-open]").forEach((b) => { b.onclick = () => openApp(b.dataset.open); });
+$("#show-desktop").onclick = toggleDesktop;
+$("#tray-wifi").onclick = () => { $("#tray-wifi").textContent = "◕"; };
+$("#tray-sound").onclick = () => { $("#tray-sound").textContent = $("#tray-sound").textContent === "♫" ? "♪" : "♫"; };
 $$("[data-launcher]").forEach((b) => { b.onclick = toggleLauncher; });
 $$("[data-ws]").forEach((b) => { b.onclick = () => switchWorkspace(Number(b.dataset.ws)); });
 search.oninput = () => buildLauncher(search.value);
 $("#btn-present").onclick = () => $("#desktop").requestFullscreen?.();
+document.addEventListener("pointerdown", (e) => {
+  if (!startMenu.hidden && !e.target.closest("#start-menu, #start-btn, #task-search")) toggleStart(false);
+});
 document.addEventListener("keydown", (e) => {
-  if (e.key === "Escape" && !launcher.hidden) toggleLauncher(false);
+  if (e.key === "Escape") { if (!launcher.hidden) toggleLauncher(false); if (!startMenu.hidden) toggleStart(false); }
   if (e.code === "Space" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); toggleLauncher(); }
   if ((e.ctrlKey || e.metaKey) && ["1", "2", "3"].includes(e.key)) { e.preventDefault(); switchWorkspace(Number(e.key) - 1); }
+  if (e.ctrlKey && e.altKey && e.key === "ArrowLeft") { e.preventDefault(); snapActive("left"); }
+  if (e.ctrlKey && e.altKey && e.key === "ArrowRight") { e.preventDefault(); snapActive("right"); }
 });
 
 const savedColor = loadJSON("nimbus.accent", null);
@@ -864,6 +931,7 @@ if (savedColor) document.documentElement.style.setProperty("--accent", savedColo
 
 buildDock();
 buildLauncher();
+buildStart();
 tickClock();
 setInterval(tickClock, 15000);
 openApp("notes");

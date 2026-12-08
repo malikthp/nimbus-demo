@@ -4,16 +4,15 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#0b1020">
-  <title>Nimbus Desktop – Web-Demo</title>
+  <title>Nimbus OS – Web-Desktop</title>
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
   <div id="desktop">
     <header id="menubar">
-      <button id="menu-logo" class="menu-logo" title="Launcher öffnen">◈</button>
-      <strong id="menu-app">Nimbus</strong>
+      <strong id="menu-app">Nimbus OS</strong>
       <nav id="menu-links">
-        <button data-launcher>Apps</button>
+        <button data-launcher>Alle Apps</button>
         <button id="btn-present">Vollbild</button>
       </nav>
       <div id="workspaces" aria-label="Arbeitsflächen">
@@ -21,10 +20,7 @@
         <button data-ws="1" title="Arbeitsfläche 2">2</button>
         <button data-ws="2" title="Arbeitsfläche 3">3</button>
       </div>
-      <div id="menu-status">
-        <span title="Verbindung">◕</span>
-        <span id="clock">--:--</span>
-      </div>
+      <div id="menu-status"><span title="Verbindung">◕</span></div>
     </header>
 
     <main id="wallpaper" aria-hidden="true">
@@ -33,7 +29,17 @@
       <div class="orb orb-c"></div>
     </main>
 
-    <div id="windows" aria-live="polite"></div>
+    <div id="desktop-icons" aria-label="Desktop-Symbole">
+      <button data-open="files"><span>🖥️</span><small>Mein PC</small></button>
+      <button data-open="notes"><span>📝</span><small>Notizen</small></button>
+      <button data-open="photos"><span>🖼️</span><small>Bilder</small></button>
+      <button data-open="settings"><span>⚙️</span><small>Einstellungen</small></button>
+    </div>
+
+    <div id="windows" aria-live="polite">
+      <div class="snap-preview snap-left"></div>
+      <div class="snap-preview snap-right"></div>
+    </div>
 
     <section id="launcher" hidden aria-label="App-Launcher">
       <div class="launcher-inner">
@@ -43,7 +49,45 @@
       </div>
     </section>
 
-    <footer id="dock" aria-label="Dock"></footer>
+    <section id="start-menu" hidden aria-label="Startmenü">
+      <div class="start-panel">
+        <aside class="start-side">
+          <div class="start-user"><span class="start-avatar">N</span><strong>Gast</strong></div>
+          <div class="start-side-buttons">
+            <button data-startapp="settings">⚙️ <span>Einstellungen</span></button>
+            <button data-startapp="files">📁 <span>Datei-Explorer</span></button>
+            <button data-startapp="tasks">📋 <span>Task-Manager</span></button>
+            <button data-startapp="capture">📸 <span>Aufnahme</span></button>
+          </div>
+          <div class="start-bottom">Nimbus OS<br><small>Web-Edition</small></div>
+        </aside>
+        <div class="start-main">
+          <input id="start-search" type="search" placeholder="Apps und Notizen suchen" autocomplete="off">
+          <h3>Angeheftet</h3>
+          <div id="start-grid"></div>
+          <h3>Empfohlen</h3>
+          <div id="start-recommended"></div>
+        </div>
+      </div>
+    </section>
+
+    <footer id="dock" aria-label="Taskleiste">
+      <div id="task-left">
+        <button id="start-btn" class="start-btn" title="Start">◈</button>
+        <button id="task-search" class="task-search" title="Suchen">⌕ <span>Suchen</span></button>
+        <span class="task-sep"></span>
+        <div id="task-apps"></div>
+        <button id="task-launcher" class="dock-icon" title="Alle Apps">▦</button>
+      </div>
+      <div id="tray">
+        <button id="show-desktop" title="Desktop anzeigen">⌃</button>
+        <button id="tray-wifi" title="Netzwerk">◕</button>
+        <button id="tray-sound" title="Lautstärke">♫</button>
+        <span id="tray-battery" title="Akku">▰ 100%</span>
+        <div id="tray-clock"><span id="clock">--:--</span><small id="tray-date"></small></div>
+        <span class="tray-edge"></span>
+      </div>
+    </footer>
   </div>
   <script src="app.js" defer></script>
 </body>

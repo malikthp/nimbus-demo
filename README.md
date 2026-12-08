@@ -1,4 +1,4 @@
-# Nimbus Desktop – Web-Demo
+# Nimbus OS – Web-Desktop
 
 Eine **eigenständige** Browser-Demo im Stil eines Desktop-Betriebssystems: Fenster, Dock, Launcher und echte Werkzeuge. Kein Code, Text oder Bild von expanseos.app – nur die Idee nachgebaut.
 
@@ -8,8 +8,9 @@ Eine **eigenständige** Browser-Demo im Stil eines Desktop-Betriebssystems: Fens
 
 ## Bedienung
 
-- **Dock:** App-Symbol klicken.
-- **Launcher:** Symbol rechts im Dock, Menüleiste „Apps" oder `Strg/⌘ + Leertaste`.
+- **Taskleiste:** Start-Button öffnet das Startmenü; App-Symbole starten oder fokussieren Apps.
+- **Startmenü:** angeheftete Apps, Suche und zuletzt bearbeitete Notizen.
+- **Launcher:** Symbol rechts in der Taskleiste, Menüleiste „Alle Apps" oder `Strg/⌘ + Leertaste`.
 - **Fenster:** an der Titelleiste ziehen; Doppelklick maximiert; Klick auf grünen Punkt maximiert; gelber Punkt minimiert; roter Punkt schließt.
 - **Snappen:** Fenster ganz nach links/rechts zum Bildschirmrand ziehen.
 - **Vollbild:** Menüleiste „Vollbild" oder in der Präsentation „Vollbild".
